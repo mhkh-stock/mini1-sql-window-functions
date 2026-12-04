@@ -3,7 +3,9 @@
 Run:  python3 run_queries.py
 Does: rebuilds data/demo.db from data/schema.sql + data/seed.sql,
       runs every file in sql/ (stdlib sqlite3 only, no dependencies),
-      and asserts every number the README claims.
+      and asserts every number the README claims. Also asserts
+      .gitignore ignores the built data/demo.db (the README promises
+      it is never uploaded) and that the suite ran its full size.
 Does NOT rewrite outputs/*.txt — those are the sqlite3
 `-header -column` record of the same queries, verified byte-identical
 against a fresh run on 2026-11-07.
@@ -158,6 +160,19 @@ def main():
     ayesha = [r for r in q10 if r[0] == "Ayesha Khan"][0]
     check("Q10: Ayesha Khan 11,800 -> 12,000",
           ayesha[1] == 11800 and ayesha[2] == 12000, str(ayesha))
+
+    # .gitignore must keep the built database out of the repo: the
+    # README promises data/demo.db is never uploaded, so the ignore
+    # rule must actually cover it — a "!data/demo.db" exception
+    # would silently un-ignore it.
+    gitignore = (BASE / ".gitignore").read_text().splitlines()
+    check("gitignore ignores the built demo.db",
+          "*.db" in gitignore
+          and not any(line.strip() == "!data/demo.db"
+                      for line in gitignore))
+    # Floor check: locks the suite size so checks can never silently
+    # go missing (27 original + 1 gitignore = 28 before this one).
+    check("suite: at least 28 checks ran", passed + len(fails) >= 28)
 
     print(f"\n{passed} checks passed, {len(fails)} failed.")
     if fails:

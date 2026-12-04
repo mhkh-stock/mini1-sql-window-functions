@@ -45,10 +45,11 @@ Requires SQLite 3.25+ (window functions). Verified on SQLite 3.45.1.
 
 ## Verification (done before delivery)
 
-- `python3 run_queries.py` — 27 checks, all passing: base counts, total
+- `python3 run_queries.py` — 29 checks, all passing: base counts, total
   revenue, monthly/customer reconciliation, every row count and headline
   figure in the table above, Q06/Q07 agreement, per-category shares
-  summing to 100%, and quartile sizes/members.
+  summing to 100%, quartile sizes/members, and the .gitignore keeping
+  the built database out of the repo.
 - All 10 files above execute against `data/demo.db` with no errors (one bug found
   and fixed during verification: ambiguous `customer_id` in query 10).
 - Reconciliation: total revenue 346,800 = monthly sum 346,800 = customer sum 346,800.

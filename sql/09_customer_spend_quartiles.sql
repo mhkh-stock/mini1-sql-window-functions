@@ -16,8 +16,8 @@ WITH customer_totals AS (
 )
 SELECT
     c.name AS customer,
-    ct.total_spend,
-    NTILE(4) OVER (ORDER BY ct.total_spend DESC) AS spend_quartile
-FROM customer_totals ct
-JOIN customers c ON c.customer_id = ct.customer_id
+    COALESCE(ct.total_spend, 0) AS total_spend,
+    NTILE(4) OVER (ORDER BY COALESCE(ct.total_spend, 0) DESC) AS spend_quartile
+FROM customers c
+LEFT JOIN customer_totals ct ON ct.customer_id = c.customer_id
 ORDER BY spend_quartile, total_spend DESC;

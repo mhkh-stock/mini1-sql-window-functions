@@ -18,9 +18,9 @@ WITH customer_totals AS (
 SELECT
     c.name AS customer,
     c.city,
-    ct.orders,
-    ct.total_spend,
-    RANK() OVER (ORDER BY ct.total_spend DESC) AS spend_rank
-FROM customer_totals ct
-JOIN customers c ON c.customer_id = ct.customer_id
+    COALESCE(ct.orders, 0) AS orders,
+    COALESCE(ct.total_spend, 0) AS total_spend,
+    RANK() OVER (ORDER BY COALESCE(ct.total_spend, 0) DESC) AS spend_rank
+FROM customers c
+LEFT JOIN customer_totals ct ON ct.customer_id = c.customer_id
 ORDER BY spend_rank, customer;

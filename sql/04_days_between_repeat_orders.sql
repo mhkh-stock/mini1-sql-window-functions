@@ -24,4 +24,4 @@ SELECT
     ) AS gap_days
 FROM orders o
 JOIN customers c ON c.customer_id = o.customer_id
-ORDER BY c.name, o.order_date;
+ORDER BY c.name, o.order_date, o.order_id;

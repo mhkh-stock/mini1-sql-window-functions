@@ -171,8 +171,34 @@ def main():
           and not any(line.strip() == "!data/demo.db"
                       for line in gitignore))
     # Floor check: locks the suite size so checks can never silently
-    # go missing (27 original + 1 gitignore = 28 before this one).
-    check("suite: at least 28 checks ran", passed + len(fails) >= 28)
+    # go missing (28 before the 4 variant checks + this one = 33).
+    # Variant regression: zero-sales month + never-ordered customer +
+    # unsold product in a new category must not vanish or skew averages.
+    var = sqlite3.connect(":memory:")
+    con.backup(var)
+    var.execute("INSERT INTO customers VALUES (99, 'No Order', 'X', '2026-01-01')")
+    var.execute("INSERT INTO products VALUES (99, 'Unsold New', 'NewCat', 1000)")
+    var.execute("DELETE FROM order_items WHERE order_id IN "
+                "(SELECT order_id FROM orders WHERE substr(order_date,1,7)='2026-03')")
+    var.execute("DELETE FROM orders WHERE substr(order_date,1,7)='2026-03'")
+    def vq(fn):
+        return var.execute((BASE / "sql" / fn).read_text()).fetchall()
+    check("variant: Q03 keeps zero-sales March",
+          dict((r[0], r[1]) for r in vq("03_running_total_monthly_revenue.sql")).get("2026-03") == 0)
+    check("variant: Q05 moving average counts March as 0",
+          [r for r in vq("05_three_month_moving_average.sql") if r[0] == "2026-04"][0][2]
+          == round((50000 + 0 + 62100) / 3))
+    check("variant: never-ordered customer appears in Q02/Q06/Q07/Q09/Q10",
+          len(vq("02_latest_order_per_customer.sql")) == 11
+          and len(vq("06_customer_ranking_cte.sql")) == 11
+          and len(vq("07_correct_totals_join_duplication.sql")) == 11
+          and len(vq("09_customer_spend_quartiles.sql")) == 11
+          and len(vq("10_first_and_last_order_value.sql")) == 11)
+    check("variant: unsold new-category product appears in Q01/Q08 at 0",
+          any(r[0] == "NewCat" and r[2] == 0 for r in vq("01_top_products_per_category.sql"))
+          and any(r[0] == "NewCat" and r[2] == 0 for r in vq("08_share_of_category_revenue.sql")))
+    var.close()
+    check("suite: at least 32 checks ran", passed + len(fails) >= 32)
 
     print(f"\n{passed} checks passed, {len(fails)} failed.")
     if fails:

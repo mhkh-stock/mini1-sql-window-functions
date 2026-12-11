@@ -16,16 +16,26 @@ WITH order_totals AS (
     FROM orders o
     JOIN order_items oi ON oi.order_id = o.order_id
     GROUP BY o.customer_id, o.order_id, o.order_date
+),
+windowed AS (
+    SELECT
+        customer_id,
+        FIRST_VALUE(order_total) OVER (
+            PARTITION BY customer_id ORDER BY order_date, order_id
+        ) AS first_order_value,
+        LAST_VALUE(order_total) OVER (
+            PARTITION BY customer_id ORDER BY order_date, order_id
+            ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+        ) AS last_order_value,
+        ROW_NUMBER() OVER (
+            PARTITION BY customer_id ORDER BY order_date, order_id
+        ) AS rn
+    FROM order_totals
 )
-SELECT DISTINCT
+SELECT
     c.name AS customer,
-    FIRST_VALUE(order_total) OVER (
-        PARTITION BY order_totals.customer_id ORDER BY order_date, order_id
-    ) AS first_order_value,
-    LAST_VALUE(order_total) OVER (
-        PARTITION BY order_totals.customer_id ORDER BY order_date, order_id
-        ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
-    ) AS last_order_value
-FROM order_totals
-JOIN customers c ON c.customer_id = order_totals.customer_id
-ORDER BY customer;
+    w.first_order_value,
+    w.last_order_value
+FROM customers c
+LEFT JOIN windowed w ON w.customer_id = c.customer_id AND w.rn = 1
+ORDER BY customer, c.customer_id;

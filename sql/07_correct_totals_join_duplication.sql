@@ -24,9 +24,9 @@ WITH order_totals AS (
 SELECT
     c.name AS customer,
     COUNT(o.order_id) AS orders,
-    SUM(ot.order_total) AS total_spend
-FROM orders o
-JOIN order_totals ot ON ot.order_id = o.order_id
-JOIN customers c ON c.customer_id = o.customer_id
+    COALESCE(SUM(ot.order_total), 0) AS total_spend
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id
+LEFT JOIN order_totals ot ON ot.order_id = o.order_id
 GROUP BY c.customer_id, c.name
 ORDER BY total_spend DESC;

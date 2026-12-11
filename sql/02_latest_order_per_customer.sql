@@ -29,7 +29,6 @@ SELECT
     r.order_id,
     r.order_date,
     r.order_total
-FROM ranked r
-JOIN customers c ON c.customer_id = r.customer_id
-WHERE r.rn = 1
+FROM customers c
+LEFT JOIN ranked r ON r.customer_id = c.customer_id AND r.rn = 1
 ORDER BY r.order_date DESC;
